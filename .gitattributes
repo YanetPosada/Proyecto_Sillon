@@ -1,1 +1,1 @@
-Dockerfile linguist-vendored=true
+Dockerfile linguist-detectable=false
