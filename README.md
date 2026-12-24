@@ -1,91 +1,123 @@
-# Sillón · Backend 
+# Proyecto Sillón
 
-API REST multi-inquilino en Java 17 y Spring Boot para barberías y salones de belleza: gestión de agenda sin cruces, catálogo público, reservas en línea, pagos y suscripciones con Stripe, recordatorios con IA y chatbot con escalamiento y regla anti-promesas.
+Sistema de reservas para negocios de belleza y barbería. Cada salón administra su equipo, sus servicios y su agenda desde la API, mientras sus clientes consultan disponibilidad y reservan desde el catálogo público, sin necesidad de crear cuenta.
 
-Proyecto desarrollado por **Yanet Posada**.
+Desarrollado por **Yanet Posada** como proyecto de backend con Java.
 
-## Despliegue en producción
+## Para quién es
 
-Pendiente de despliegue propio en Render + Supabase.
+- **Dueños de salón**: configuran horarios, servicios, estilistas y revisan su agenda y sus pagos.
+- **Estilistas**: consultan las citas que tienen asignadas y actualizan su estado.
+- **Clientes**: ven el catálogo del salón, revisan horas libres y apartan su cita en línea.
+- **Administración**: supervisa los salones registrados en la plataforma.
 
-- Swagger UI local: http://localhost:8080/swagger-ui.html
-- Especificación OpenAPI local: http://localhost:8080/v3/api-docs
+## Qué hace
 
-### Guía rápida para desplegar en Render con Supabase
+- Agenda con control de cruces: no permite dos citas ocupando al mismo estilista a la misma hora.
+- Catálogo público por salón, identificado con un slug propio.
+- Reservas en línea que llegan como pendientes para que el salón las confirme.
+- Planes y créditos: suscripción PRO y paquetes de créditos pagados con Stripe.
+- Asistente conversacional que responde con la información real del salón y deriva a una persona cuando no puede resolver.
+- Recordatorios de cita generados con IA.
+- Separación por salón: cada negocio solo ve y modifica su propia información.
 
-1. **Base de datos en Supabase (PostgreSQL)**: crea un proyecto y copia la cadena de conexión Session Pooler. Formato para `SPRING_DATASOURCE_URL`:
-   `jdbc:postgresql://<host>.pooler.supabase.com:5432/postgres?sslmode=require`
-2. **Servicio Web en Render**: conecta este repositorio como Web Service con runtime Docker, usando el `Dockerfile` de la raíz. Configura las variables de entorno de la tabla de abajo.
-3. **Webhook en Stripe (modo prueba)**: agrega el endpoint `https://<tu-app>.onrender.com/api/pagos/webhook` con los eventos `checkout.session.completed` y `customer.subscription.deleted`.
+## Con qué está construido
 
-## Cómo correrlo en local
+| Pieza | Tecnología |
+| --- | --- |
+| Lenguaje | Java 17 |
+| Framework | Spring Boot |
+| Persistencia | Spring Data JPA con MySQL 8 en local |
+| Seguridad | JWT con roles DUEÑO, ESTILISTA y ADMIN |
+| Pagos | Stripe Checkout y webhooks |
+| Inteligencia artificial | Gemini |
+| Documentación de la API | Swagger / OpenAPI |
+| Pruebas | JUnit 5, Mockito y colección de Postman |
+| Empaque | Maven Wrapper y Docker |
 
-### Requisitos
+## Arquitectura
 
-- Java 17
-- MySQL 8 en `localhost:3306`
-- Maven Wrapper incluido (`mvnw.cmd`)
+El código está organizado por capas dentro de `src/main/java`:
 
-### Configuración
+- `controller`: recibe las peticiones HTTP y responde en JSON.
+- `service`: concentra las reglas del negocio, como la validación de cruces de agenda.
+- `repository`: consultas a la base de datos con JPA.
+- `model`: entidades del dominio, salón, cita, cliente, servicio, entre otras.
+- `dto`: datos que entran y salen de la API, sin exponer las entidades completas.
+- `auth`: emisión y validación de tokens JWT.
 
-1. Copia la plantilla como archivo local, ignorado por Git:
+## Puesta en marcha en local
+
+Requisitos: Java 17 y MySQL 8 corriendo en el puerto 3306.
+
+1. Clona este repositorio y entra a la carpeta del proyecto.
+2. Crea tu configuración local desde la plantilla. En Windows:
 
    Copy-Item secrets.example.properties secrets.properties
 
-2. Completa tus claves de prueba en `secrets.properties`.
-3. Arranca la aplicación:
+3. Ajusta en `secrets.properties` tu usuario y contraseña de MySQL y tus claves de prueba. Ese archivo está en `.gitignore`, nunca se sube.
+4. Arranca el servidor:
 
    .\mvnw.cmd spring-boot:run
 
-4. Ejecuta las pruebas:
+5. Abre la documentación interactiva en http://localhost:8080/swagger-ui.html y prueba los endpoints desde ahí o importando la colección de la carpeta `postman/`.
 
-   .\mvnw.cmd clean test
+Para correr las pruebas:
 
-5. Prueba con Postman importando la colección y los entornos de la carpeta `postman/`.
+.\mvnw.cmd clean test
 
-## Variables de entorno
+## Configuración
 
-| Variable | Uso |
+Estas son las variables que la aplicación espera. En local van en `secrets.properties` y en producción se configuran en el proveedor de despliegue.
+
+| Variable | Para qué sirve |
 | --- | --- |
-| `PORT` | Puerto HTTP del servidor |
-| `SPRING_DATASOURCE_URL` | JDBC de MySQL en local o PostgreSQL en producción |
+| `PORT` | Puerto donde escucha el servidor |
+| `SPRING_DATASOURCE_URL` | Conexión JDBC a la base de datos |
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base de datos |
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base de datos |
-| `JWT_SECRETO` | Secreto para firmar tokens JWT, mínimo 32 caracteres |
-| `URL_PUBLICA` | URL base pública para redirecciones de Stripe |
-| `STRIPE_CLAVE_SECRETA` | Clave secreta de Stripe en modo prueba |
-| `STRIPE_SECRETO_WEBHOOK` | Secreto de firma del webhook de Stripe |
-| `STRIPE_PRECIO_PRO` | ID de precio mensual del plan PRO |
-| `STRIPE_PRECIO_CREDITOS` | ID de precio del paquete de créditos |
-| `GEMINI_LLAVE` | API key de Gemini |
+| `JWT_SECRETO` | Clave con la que se firman los tokens |
+| `URL_PUBLICA` | Dirección pública usada en los retornos de pago |
+| `STRIPE_CLAVE_SECRETA` | Clave de Stripe en modo prueba |
+| `STRIPE_SECRETO_WEBHOOK` | Verificación de los avisos de Stripe |
+| `STRIPE_PRECIO_PRO` | Precio del plan mensual PRO |
+| `STRIPE_PRECIO_CREDITOS` | Precio del paquete de créditos |
+| `GEMINI_LLAVE` | Acceso al servicio de IA |
 
-## Endpoints principales
+## Rutas de la API
 
-| Módulo | Método y ruta | Acceso | Descripción |
-| --- | --- | --- | --- |
-| Auth | `POST /api/auth/registro` | Público | Registra salón y dueño |
-| Auth | `POST /api/auth/login` | Público | Inicia sesión y devuelve JWT |
-| Salón | `GET /api/salon` | DUEÑO | Consulta datos, plan y créditos |
-| Salón | `PUT /api/salon/configuracion` | DUEÑO | Actualiza horario e intervalo |
-| Servicios | `POST /api/servicios` | DUEÑO | Crea un servicio |
-| Servicios | `GET /api/servicios` | DUEÑO, ESTILISTA | Lista servicios del salón |
-| Equipo | `POST /api/estilistas` | DUEÑO | Crea un estilista |
-| Equipo | `GET /api/estilistas` | DUEÑO | Lista estilistas del salón |
-| Clientes | `GET /api/clientes` | DUEÑO | Lista clientes del salón |
-| Agenda | `POST /api/citas` | DUEÑO | Agenda una cita confirmada |
-| Agenda | `GET /api/citas?fecha=` | DUEÑO, ESTILISTA | Agenda diaria por rol |
-| Agenda | `PATCH /api/citas/{id}/estado` | DUEÑO, ESTILISTA | Cambia el estado de la cita |
-| IA | `POST /api/citas/{id}/recordatorio` | DUEÑO | Genera recordatorio con IA |
-| Público | `GET /api/publico/salones/{slug}` | Público | Catálogo público del salón |
-| Público | `GET /api/publico/salones/{slug}/disponibilidad` | Público | Horarios libres reales |
-| Público | `POST /api/publico/salones/{slug}/reservas` | Público | Crea una reserva en línea |
-| Público / IA | `POST /api/publico/salones/{slug}/chat` | Público | Chatbot con catálogo real |
-| Solicitudes | `GET /api/solicitudes` | DUEÑO | Lista solicitudes escaladas |
-| Pagos | `POST /api/pagos/suscripcion` | DUEÑO | Checkout para plan PRO |
-| Pagos | `POST /api/pagos/creditos` | DUEÑO | Checkout para paquete de créditos |
-| Pagos | `POST /api/pagos/webhook` | Stripe | Procesa eventos de pago |
-| Admin | `GET /api/admin/salones` | ADMIN | Lista salones de la plataforma |
+| Área | Ruta | Quién puede usarla |
+| --- | --- | --- |
+| Registro y acceso | `POST /api/auth/registro`, `POST /api/auth/login` | Público |
+| Mi salón | `GET /api/salon`, `PUT /api/salon/configuracion` | DUEÑO |
+| Servicios | `GET`, `POST`, `PUT /api/servicios` | DUEÑO y ESTILISTA según la operación |
+| Equipo | `GET`, `POST /api/estilistas` | DUEÑO |
+| Clientes | `GET /api/clientes` | DUEÑO |
+| Agenda | `GET`, `POST /api/citas`, `PATCH /api/citas/{id}/estado` | DUEÑO y ESTILISTA |
+| Recordatorios | `POST /api/citas/{id}/recordatorio` | DUEÑO |
+| Catálogo público | `GET /api/publico/salones/{slug}` | Público |
+| Disponibilidad | `GET /api/publico/salones/{slug}/disponibilidad` | Público |
+| Reservas en línea | `POST /api/publico/salones/{slug}/reservas` | Público |
+| Asistente | `POST /api/publico/salones/{slug}/chat` | Público |
+| Solicitudes | `GET /api/solicitudes`, `PATCH /api/solicitudes/{id}/atendida` | DUEÑO |
+| Pagos | `POST /api/pagos/suscripcion`, `POST /api/pagos/creditos` | DUEÑO |
+| Avisos de Stripe | `POST /api/pagos/webhook` | Stripe |
+| Plataforma | `GET /api/admin/salones` | ADMIN |
+
+El detalle de cada ruta, con ejemplos de petición y respuesta, está en Swagger.
+
+## Estado del proyecto
+
+- Funciona en local con MySQL y Swagger.
+- Código publicado en este repositorio, sin claves ni archivos de configuración personales.
+- Despliegue propio en la nube: pendiente.
+
+## Próximos pasos
+
+- Publicar la API en Render con base de datos en Supabase.
+- Conectar el frontend del salón y del catálogo público.
+- Agregar capturas y un video corto de demostración a esta documentación.
 
 ## Autora
 
-**Yanet Posada** - https://github.com/YanetPosada
+**Yanet Posada** · https://github.com/YanetPosada
